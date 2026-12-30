@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
+  Gauge,
+  MonitorPlay,
   ArrowRight,
   Box,
   ChevronRight,
@@ -37,14 +39,25 @@ import {
 } from "./model";
 import { Chart } from "./Chart";
 import "./style.css";
+import { Lab, Throughput } from "./Lab";
 const pages = [
   "Overview",
   "Projects",
   "API Explorer",
   "Run history",
   "System monitor",
+  "Performance lab",
+  "Browser lab",
 ];
-const icons = [LayoutDashboard, FolderKanban, Globe, History, Cpu];
+const icons = [
+  LayoutDashboard,
+  FolderKanban,
+  Globe,
+  History,
+  Cpu,
+  Gauge,
+  MonitorPlay,
+];
 const now = (r: Run) => new Date(r.started * 1000).toLocaleString();
 const initial = pretty([{ method: "GET", path: "/" }]);
 function App() {
@@ -581,6 +594,23 @@ function App() {
               <p>Select an active project to run tests.</p>
             ))}
           {page === 3 && history}
+          {(page === 5 || page === 6) &&
+            (p && !p.archived ? (
+              <Lab
+                key={id + "-" + page}
+                project={p}
+                load={page === 5}
+                busy={busy}
+                working={working}
+                fail={fail}
+                complete={(r, image) => {
+                  show(r, image);
+                  attempt(() => refresh());
+                }}
+              />
+            ) : (
+              <p>Select an active project to run tests.</p>
+            ))}
           {page === 4 && (
             <>
               {monitor}
@@ -693,12 +723,25 @@ function App() {
               {result.origin}
               {result.path} · {result.elapsed} ms · {now(result)}
             </p>
+            {JSON.parse(result.evidence).samples && (
+              <Throughput rows={JSON.parse(result.evidence).samples} />
+            )}
             <pre>{pretty(JSON.parse(result.evidence))}</pre>
-            {!!live && (
+            {typeof live === "string" ? (
               <>
-                <h2>Live response · unsaved</h2>
-                <pre>{pretty(live)}</pre>
+                <h2>Live screenshot · unsaved</h2>
+                <img
+                  alt="Browser result"
+                  src={"data:image/jpeg;base64," + live}
+                />
               </>
+            ) : (
+              !!live && (
+                <>
+                  <h2>Live response · unsaved</h2>
+                  <pre>{pretty(live)}</pre>
+                </>
+              )
             )}
           </section>
         </div>

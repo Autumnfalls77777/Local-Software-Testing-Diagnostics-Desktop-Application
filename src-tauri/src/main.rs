@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod http;
 mod store;
+mod worker;
 use anyhow::{ensure, Result};
 use serde_json::{json, Value};
 use sqlx::SqlitePool;
@@ -11,6 +12,7 @@ use tauri::Manager;
 struct Workspace {
     db: SqlitePool,
     slot: tokio::sync::Mutex<()>,
+    progress: Mutex<Value>,
     stop: tokio::sync::Notify,
     machine: Mutex<sysinfo::System>,
 }
@@ -44,6 +46,7 @@ async fn handle(w: &Workspace, op: &str, a: Value) -> Result<Value> {
                 json!({"cpu":sys.global_cpu_usage(),"used":sys.used_memory(),"total":sys.total_memory(),"os":sysinfo::System::long_os_version(),"cores":sys.cpus().len()}),
             )
         }
+        "progress" => Ok(w.progress.lock().unwrap().clone()),
         "stop" => {
             w.stop.notify_waiters();
             Ok(Value::Null)
@@ -86,6 +89,32 @@ async fn handle(w: &Workspace, op: &str, a: Value) -> Result<Value> {
                         .execute(db)
                         .await?;
                     Ok(Value::Null)
+                }
+                "worker" => {
+                    let p = store::active(db, id).await?;
+                    let cfg = &a["config"];
+                    ensure!(
+                        cfg["origin"] == p.origin && a["confirmed"] == true,
+                        "Approve the current target"
+                    );
+                    let kind = a["kind"].as_str().unwrap_or_default();
+                    worker::validate(kind, cfg)?;
+                    *w.progress.lock().unwrap() = Value::Null;
+                    let start = Instant::now();
+                    let mut summary = worker::run(kind, cfg, &w.progress, &w.stop)
+                        .await
+                        .unwrap_or_else(|e| json!({"passed":false,"error":e.to_string()}));
+                    let image = summary.as_object_mut().and_then(|v| v.remove("image"));
+                    let run = store::record(
+                        db,
+                        &p,
+                        kind,
+                        cfg["path"].as_str().unwrap(),
+                        start.elapsed().as_millis() as i64,
+                        &summary,
+                    )
+                    .await?;
+                    Ok(json!({"run":run,"image":image}))
                 }
                 "execute" => {
                     let cancel = w.stop.notified();
@@ -134,6 +163,7 @@ fn main() {
             app.manage(Workspace {
                 db,
                 slot: Default::default(),
+                progress: Default::default(),
                 stop: Default::default(),
                 machine: Mutex::new(sys),
             });

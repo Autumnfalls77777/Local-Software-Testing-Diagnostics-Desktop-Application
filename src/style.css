@@ -334,3 +334,8 @@ input[type="checkbox"] {
     padding: 16px;
   }
 }
+fieldset label :is(select, input[type="number"]) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
