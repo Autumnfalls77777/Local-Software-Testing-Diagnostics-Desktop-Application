@@ -1,0 +1,88 @@
+"""Exercise the production React bundle using the Rust CLI as an IPC bridge."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler
+from fixture import Handler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+from threading import Thread
+from playwright.sync_api import sync_playwright
+import sys
+
+binary = Path('src-tauri/target/debug/pulsebench' + ('.exe' if sys.platform == 'win32' else ''))
+site = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory='dist'))
+target = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+for server in [site, target]:
+    Thread(target=server.serve_forever, daemon=True).start()
+
+with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
+    db = Path(temp) / 'test.sqlite'
+    origin = f'http://127.0.0.1:{target.server_port}'
+    process = subprocess.Popen([binary, '--stdio', db], stdin=subprocess.PIPE,
+                               stdout=subprocess.PIPE, text=True)
+
+    def dispatch(command, message):
+        assert command == 'dispatch'
+        print(json.dumps(message), file=process.stdin, flush=True)
+        return json.loads(process.stdout.readline())
+
+    browser = pw.chromium.launch()
+    page = browser.new_page()
+    page.on('pageerror', lambda e: print('Page error', e))
+    page.set_default_timeout(7000)
+    page.expose_function('dispatch', dispatch)
+    page.add_init_script('''window.__TAURI_INTERNALS__={invoke:async(...args)=>{
+       const response=await window.dispatch(...args)
+       if(response.error)throw Error(response.error)
+       return response.result
+    }}''')
+    page.goto(f'http://127.0.0.1:{site.server_port}')
+
+    def click(name):
+        page.get_by_role('button', name=name, exact=True).click()
+
+    try:
+        click('New project')
+        page.get_by_label('name', exact=True).fill('Local integration')
+        page.get_by_label('Loopback URL').fill(origin)
+        page.get_by_role('checkbox').check()
+        click('Save project')
+        click('Send')
+        page.get_by_text('Live response · unsaved').wait_for()
+        page.keyboard.press('Escape')
+        page.get_by_label('Path', exact=True).fill('/fail')
+        click('Send')
+        page.get_by_text('Live response · unsaved').wait_for()
+        page.keyboard.press('Escape')
+        click('Overview')
+        page.get_by_text('Failed', exact=True).wait_for()
+        page.get_by_text('Passed', exact=True).wait_for()
+        assert page.locator('section svg:not(.lucide)').first.bounding_box()['width'] > 350
+        page.screenshot(path=str(Path(temp) / 'ui.png'))
+        if Path('.local').is_dir():
+            page.screenshot(path='.local/ui.png')
+        click('Findings')
+        page.get_by_placeholder('Issue title').fill('Fixture returned 503')
+        click('Add finding')
+        page.get_by_text('Fixture returned 503').wait_for()
+        click('Compare & export')
+        click('JSON')
+        page.locator('code').first.wait_for()
+        report = json.loads(next(Path(temp).glob('*.json')).read_text())
+        assert len(report['runs']) == 2 and len(report['findings']) == 1
+        assert 'Local fixture' not in str(report)
+        for path, code in [('/', 0), ('/fail', 1), ('//bad', 2)]:
+            msg = dict(op='execute', args=dict(id=1, origin=origin, steps=[dict(method='GET', path=path)]))
+            cmd = subprocess.run([binary, '--run', db], input=json.dumps(msg), text=True, capture_output=True)
+            assert cmd.returncode == code, cmd
+        print('UI, persistence, exports and CLI passed')
+    except Exception:
+        print(page.locator('body').inner_text()[:800])
+        raise
+    finally:
+        browser.close()
+        process.stdin.close()
+        process.wait(timeout=5)
+        for server in [target, site]:
+            server.shutdown()

@@ -19,6 +19,14 @@ export type Run = {
   evidence: string;
 };
 export type Data = {
+  findings: {
+    id: number;
+    run: number;
+    title: string;
+    severity: string;
+    status: string;
+    notes: string;
+  }[];
   projects: Project[];
   runs: Run[];
   suites: [string, string][];

@@ -94,7 +94,7 @@ footer {
 aside button {
   height: 41px;
 }
-svg {
+svg.lucide {
   width: 17px;
   height: 17px;
   flex-shrink: 0;
@@ -143,7 +143,7 @@ select:focus {
   outline: 2px solid var(--accent);
 }
 article {
-  padding: 34px 4% 60px;
+  padding: 22px 4% 44px;
   max-width: 1450px;
   margin: auto;
   display: flex;
@@ -187,7 +187,7 @@ p {
 }
 section,
 form {
-  padding: 21px 23px;
+  padding: 16px 21px;
   border-radius: 13px;
   min-width: 0;
   overflow: auto;

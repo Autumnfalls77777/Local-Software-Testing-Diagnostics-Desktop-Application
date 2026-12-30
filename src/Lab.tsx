@@ -1,3 +1,4 @@
+import { Button } from "./ui/Button";
 import { useState } from "react";
 import { Play } from "lucide-react";
 import { api, pretty, type Project, type Run } from "./model";
@@ -121,10 +122,10 @@ export function Lab({
               value={path}
               onChange={(e) => setPath(e.target.value)}
             />
-            <button className="primary" onClick={start}>
+            <Button className="primary" onClick={start}>
               <Play />
               Run test
-            </button>
+            </Button>
           </div>
           {load ? (
             <div className="grid grid-cols-3 gap-4">
@@ -193,7 +194,7 @@ export function Lab({
                 value={actions}
                 onChange={(e) => edit(e.target.value)}
               />
-              <button
+              <Button
                 onClick={() => {
                   try {
                     edit(
@@ -208,7 +209,7 @@ export function Lab({
                 }}
               >
                 Add visibility check
-              </button>
+              </Button>
             </>
           )}
         </fieldset>

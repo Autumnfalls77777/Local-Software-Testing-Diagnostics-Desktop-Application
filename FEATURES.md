@@ -6,3 +6,5 @@
 - Live workstation CPU and memory readings. Search and inspect the latest 200 runs.
 - Locust GET scenarios with live request counts, latency percentiles, histograms and P95 budgets. These are short, bounded profiles.
 - Playwright read-only journeys with fill, click and visibility checks, failure counts and a live masked screenshot.
+- Compare stored executions, capture and triage issues, import scanner findings from local JSON, and export HTML, CSV, JSON or JUnit XML.
+- CLI and Chromium integration test using the production UI and a temporary SQLite database.

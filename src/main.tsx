@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
+  ShieldCheck,
+  FileChartColumn,
   Gauge,
   MonitorPlay,
   ArrowRight,
@@ -39,6 +41,7 @@ import {
 } from "./model";
 import { Chart } from "./Chart";
 import "./style.css";
+import { Findings, Review } from "./Review";
 import { Lab, Throughput } from "./Lab";
 const pages = [
   "Overview",
@@ -48,6 +51,8 @@ const pages = [
   "System monitor",
   "Performance lab",
   "Browser lab",
+  "Findings",
+  "Compare & export",
 ];
 const icons = [
   LayoutDashboard,
@@ -57,13 +62,20 @@ const icons = [
   Cpu,
   Gauge,
   MonitorPlay,
+  ShieldCheck,
+  FileChartColumn,
 ];
 const now = (r: Run) => new Date(r.started * 1000).toLocaleString();
 const initial = pretty([{ method: "GET", path: "/" }]);
 function App() {
   const [page, go] = useState(0),
     [id, choose] = useState(0),
-    [data, set] = useState<Data>({ projects: [], runs: [], suites: [] }),
+    [data, set] = useState<Data>({
+      projects: [],
+      runs: [],
+      suites: [],
+      findings: [],
+    }),
     [error, fail] = useState(""),
     [busy, working] = useState(false);
   const [editing, edit] = useState<Project>(),
@@ -629,6 +641,14 @@ function App() {
               )}
             </>
           )}
+          {(page === 7 || page === 8) &&
+            (!p ? (
+              <p>Choose a project first.</p>
+            ) : page === 7 ? (
+              <Findings key={id} {...{ data, id, refresh, attempt }} />
+            ) : (
+              <Review key={id} {...{ data, id, refresh, attempt }} />
+            ))}
         </article>
       </main>
       {editing && (

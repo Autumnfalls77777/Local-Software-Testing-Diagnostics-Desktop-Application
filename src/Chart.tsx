@@ -66,5 +66,5 @@ export function Chart({
       chart.dispose();
     };
   }, [values, labels, unit]);
-  return <div ref={ref} style={{ height: 205 }} />;
+  return <div ref={ref} style={{ height: 175 }} />;
 }

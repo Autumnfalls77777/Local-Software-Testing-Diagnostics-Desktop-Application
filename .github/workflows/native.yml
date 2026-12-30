@@ -3,8 +3,8 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 concurrency:
-  group: native-${{ github.ref }}
-  cancel-in-progress: false
+  group: builds-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   native:
     strategy:
@@ -23,4 +23,19 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
-      - run: npm run tauri -- build --debug --no-bundle
+      - if: runner.os == 'Linux'
+        run: npm run tauri -- build --debug --bundles deb
+      - if: runner.os == 'macOS'
+        run: npm run tauri -- build --debug --bundles app
+      - if: runner.os == 'Windows'
+        run: npm run tauri -- build --debug --bundles nsis
+      - if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent src-tauri/target/debug/bundle/macos/Pulsebench.app Pulsebench.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pulsebench-${{ matrix.os }}-debug
+          if-no-files-found: error
+          path: |
+            src-tauri/target/debug/bundle/deb/*.deb
+            src-tauri/target/debug/bundle/nsis/*.exe
+            Pulsebench.zip

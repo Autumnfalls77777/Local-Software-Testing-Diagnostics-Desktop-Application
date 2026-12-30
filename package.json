@@ -9,11 +9,15 @@
     "start": "tauri dev"
   },
   "dependencies": {
+    "@radix-ui/react-slot": "^1.5.6",
     "@tauri-apps/api": "^2.13.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "echarts": "^6.1.0",
     "lucide-react": "^1.97.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
