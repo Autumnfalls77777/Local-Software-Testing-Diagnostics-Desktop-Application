@@ -1,3 +1,4 @@
+import { PageHelp, Output, type HttpOutput } from "./Output";
 import { Assistant, Visual } from "./Evidence";
 import { Resources } from "./Resources";
 import { approval } from "./model";
@@ -49,7 +50,7 @@ import { Lab, Throughput } from "./Lab";
 const pages = [
   "Overview",
   "Projects",
-  "API Explorer",
+  "API Requests",
   "Run history",
   "System monitor",
   "Performance lab",
@@ -82,12 +83,15 @@ function App() {
       findings: [],
     }),
     [error, fail] = useState(""),
-    [busy, working] = useState(false);
+    [active, setActive] = useState<string>(),
+    [http, setHttp] = useState<HttpOutput>(),
+    [loadRun, setLoadRun] = useState<Run>();
+  const busy = !!active;
   const [editing, edit] = useState<Project>(),
     [samples, sample] = useState<(Sample & { time: string })[]>([]),
     [raw, write] = useState(initial),
     [result, inspect] = useState<Run>(),
-    [live, detail] = useState<unknown>(),
+    [live, detail] = useState<string>(),
     [query, search] = useState(""),
     [mode, toggle] = useState(localStorage.theme === "light"),
     [mini, collapse] = useState(false),
@@ -98,6 +102,18 @@ function App() {
   const { projects, runs, suites } = data,
     p = projects.find((v) => v.id === id),
     machine = samples.at(-1);
+  useEffect(() => {
+    if (http)
+      document
+        .querySelector("article .output[aria-label='Output']")
+        ?.scrollIntoView({ block: "nearest" });
+  }, [http]);
+  useEffect(() => {
+    if (loadRun)
+      document
+        .querySelector("article .output[aria-label='Performance results']")
+        ?.scrollIntoView({ block: "nearest" });
+  }, [loadRun]);
   function attempt(fn: () => Promise<unknown>) {
     fail("");
     fn().catch((e) => fail(String(e)));
@@ -111,6 +127,8 @@ function App() {
     attempt(() => refresh());
     inspect(undefined);
     detail(undefined);
+    setHttp(undefined);
+    setLoadRun(undefined);
     write(initial);
     rename("");
     pin(undefined);
@@ -152,7 +170,7 @@ function App() {
     inspect(undefined);
     fail("");
   }
-  function show(r: Run, d?: unknown) {
+  function show(r: Run, d?: string) {
     inspect(r);
     detail(d);
   }
@@ -167,18 +185,19 @@ function App() {
         ))
       )
         return;
-      working(true);
+      setHttp(undefined);
+      setActive("HTTP");
       try {
-        const r = await api<{ run: Run; detail: unknown }>("execute", {
+        const r = await api<HttpOutput>("execute", {
           id,
           origin: p?.origin,
           steps,
           write,
         });
-        show(r.run, r.detail);
+        setHttp(r);
         await refresh();
       } finally {
-        working(false);
+        setActive(undefined);
       }
     });
   }
@@ -367,7 +386,10 @@ function App() {
         <article>
           <div className="row heading">
             <div>
-              <h1>{pages[page]}</h1>
+              <div className="page-title">
+                <h1>{pages[page]}</h1>
+                <PageHelp key={page} name={pages[page]} />
+              </div>
               <p>{p?.origin ?? "Local software diagnostics"}</p>
             </div>
             {page === 1 || !p ? (
@@ -377,10 +399,22 @@ function App() {
               </button>
             ) : (
               page !== 2 && (
-                <button className="primary" onClick={() => navigate(2)}>
-                  <Play />
-                  New request
-                </button>
+                <div className="row">
+                  {page === 5 && (
+                    <button
+                      className="stop-test"
+                      disabled={active !== "Locust"}
+                      onClick={() => attempt(() => api("stop"))}
+                    >
+                      <Square />
+                      Stop
+                    </button>
+                  )}
+                  <button className="primary" onClick={() => navigate(2)}>
+                    <Play />
+                    New request
+                  </button>
+                </div>
               )
             )}
           </div>
@@ -503,7 +537,14 @@ function App() {
                         }}
                       />
                     </label>
-                    <button onClick={() => write(initial)}>Reset</button>
+                    <button
+                      onClick={() => {
+                        write(initial);
+                        setHttp(undefined);
+                      }}
+                    >
+                      Reset
+                    </button>
                   </div>
                   {paths.length > 0 && (
                     <select
@@ -540,7 +581,7 @@ function App() {
                     />
                     <button className="primary" disabled={busy} onClick={run}>
                       <Play />
-                      {busy ? "Running…" : "Send"}
+                      {active === "HTTP" ? "Running…" : "Send"}
                     </button>
                   </div>
                   <h2>Workflow</h2>
@@ -565,6 +606,10 @@ function App() {
                     </p>
                   </details>
                 </section>
+                <Output
+                  output={http?.run.project === id ? http : undefined}
+                  pending={active === "HTTP"}
+                />
                 <section>
                   <div className="row">
                     <h2>Saved suites</h2>
@@ -601,8 +646,9 @@ function App() {
                     </button>
                   </div>
                   <p>
-                    Suite bodies are saved in plain text. Only use synthetic
-                    inputs.
+                    A suite saves your workflow under a name. Select it to load
+                    the steps, then press Send to run them again. Request bodies
+                    are saved in plain text. Use test data only.
                   </p>
                   {suites.map(([name, config]) => (
                     <div key={name} className="row">
@@ -635,10 +681,20 @@ function App() {
                 project={p}
                 load={page === 5}
                 busy={busy}
-                working={working}
+                result={
+                  page === 5 && loadRun?.project === id ? loadRun : undefined
+                }
+                inspect={show}
+                working={(v) => {
+                  if (v && page === 5) setLoadRun(undefined);
+                  setActive(
+                    v ? (page === 5 ? "Locust" : "Playwright") : undefined,
+                  );
+                }}
                 fail={fail}
                 complete={(r, image) => {
-                  show(r, image);
+                  if (r.kind === "Locust") setLoadRun(r);
+                  else show(r, image);
                   attempt(() => refresh());
                 }}
               />
@@ -773,16 +829,7 @@ function App() {
             )}
             <Assistant run={result} />
             <pre>{pretty(JSON.parse(result.evidence))}</pre>
-            {typeof live === "string" ? (
-              <Visual image={live} baseline={baseline} pin={pin} />
-            ) : (
-              !!live && (
-                <>
-                  <h2>Live response · unsaved</h2>
-                  <pre>{pretty(live)}</pre>
-                </>
-              )
-            )}
+            {live && <Visual image={live} baseline={baseline} pin={pin} />}
           </section>
         </div>
       )}

@@ -46,7 +46,7 @@ python3 tests/fixture.py
 On Windows use `py tests/fixture.py`. Leave it running until you finish the walkthrough.
 
 1. **Create a project.** Choose **New project**, name it `Local demo`, enter `http://127.0.0.1:48761` as the loopback URL, and choose a local environment. Confirm permission and save.
-2. **Check a response.** In **API Explorer**, replace the **Workflow** contents with the JSON below and click **Send**.
+2. **Check a response.** In **API Requests**, replace the **Workflow** contents with the JSON below and click **Send**.
 
    ```json
    [
@@ -71,7 +71,7 @@ Stop the sample service with **Ctrl+C**. The results remain in your project.
 
 | Question | Where to look | What to try |
 | --- | --- | --- |
-| Did the API contract change? | **API Explorer** | Import OpenAPI or Postman JSON, add assertions and save a [workflow](docs/guide.md#http-workflow). |
+| Did the API contract change? | **API Requests** | Import OpenAPI or Postman JSON, add assertions and save a [workflow](docs/guide.md#http-workflow). |
 | Did a change slow things down? | **Performance lab** | Run a short Locust profile against `/slow`. Compare the 95th percentile latency with your budget. |
 | Did the page layout change? | **Browser lab** | Run the [sample journey](docs/guide.md#browser-actions) at `/`, pin the screenshot and compare a second run at the same viewport. |
 | Was the workstation busy? | **System monitor** | Review CPU, memory, disk and network readings. Use **Check dependencies** before opening a lab. |

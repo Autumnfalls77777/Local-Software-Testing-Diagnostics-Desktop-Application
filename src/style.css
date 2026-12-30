@@ -358,3 +358,90 @@ dialog button {
 aside {
   overflow-y: auto;
 }
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.page-help {
+  position: relative;
+  color: var(--muted);
+}
+.page-help button {
+  padding: 7px;
+}
+.page-help [role="tooltip"] {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  left: -96px;
+  width: 310px;
+  padding: 14px 16px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px #0004;
+  line-height: 1.6;
+}
+.stop-test {
+  background: #bd3039;
+  color: white;
+  border: 1px solid #ed6268;
+  font-weight: 600;
+  padding: 8px 18px;
+}
+.stop-test:hover:enabled {
+  background: #a1212a;
+  color: white;
+}
+.stop-test:disabled {
+  background: var(--panel);
+  color: var(--red);
+  opacity: 0.75;
+}
+.output {
+  scroll-margin-top: 82px;
+  font-variant-numeric: tabular-nums;
+}
+.output details {
+  margin-top: 14px;
+}
+.output tr {
+  cursor: default;
+}
+.response {
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+  margin-top: 14px;
+}
+.response pre {
+  max-height: 320px;
+  overflow: auto;
+}
+.checks {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.sample-scroll {
+  overflow: auto;
+  max-height: 310px;
+  margin-top: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+.sample-scroll table {
+  margin: 0;
+}
+.sample-scroll th {
+  position: sticky;
+  top: 0;
+  background: var(--well);
+}
+.sample-scroll td,
+.sample-scroll th {
+  padding-inline: 12px;
+}

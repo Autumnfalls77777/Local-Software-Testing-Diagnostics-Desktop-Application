@@ -4,14 +4,7 @@ import { useState } from "react";
 import { Play } from "lucide-react";
 import { api, pretty, type Project, type Run } from "./model";
 import { Chart } from "./Chart";
-type Row = {
-  second: number;
-  users: number;
-  requests: number;
-  rps: number;
-  p95: number;
-  failures: number;
-};
+import { type Row, LoadResults } from "./Output";
 export function Throughput({ rows }: { rows: Row[] }) {
   const last = rows.at(-1);
   if (!last) return null;
@@ -36,12 +29,16 @@ export function Lab({
   busy,
   working,
   complete,
+  result,
+  inspect,
   fail,
 }: {
   project: Project;
   load: boolean;
   busy: boolean;
   working: (v: boolean) => void;
+  result?: Run;
+  inspect: (run: Run) => void;
   complete: (r: Run, image?: string) => void;
   fail: (e: string) => void;
 }) {
@@ -58,6 +55,7 @@ export function Lab({
       budget: 1000,
     }),
     [rows, append] = useState<Row[]>([]);
+  const finalRows = result ? JSON.parse(result.evidence).samples : undefined;
   async function start() {
     let timer;
     try {
@@ -215,7 +213,8 @@ export function Lab({
           )}
         </fieldset>
       </section>
-      {load && <Throughput rows={rows} />}
+      {load && <Throughput rows={finalRows ?? rows} />}
+      {result && <LoadResults run={result} inspect={() => inspect(result)} />}
     </>
   );
 }
