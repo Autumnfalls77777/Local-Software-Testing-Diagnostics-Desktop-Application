@@ -25,6 +25,8 @@
   },
   "bundle": {
     "active": true,
+    "shortDescription": "Test local APIs and compare desktop diagnostics",
+    "longDescription": "Run HTTP checks, review local test history and export reports. Optional Python workers support browser journeys and bounded load tests.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

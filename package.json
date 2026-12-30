@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
-    "start": "tauri dev"
+    "start": "tauri dev",
+    "bundle:deb": "tauri build --bundles deb"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.6",
