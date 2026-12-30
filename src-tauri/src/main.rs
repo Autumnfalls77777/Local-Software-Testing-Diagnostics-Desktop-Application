@@ -20,6 +20,7 @@ struct Workspace {
     progress: Mutex<Value>,
     stop: tokio::sync::Notify,
     machine: Mutex<monitor::Monitor>,
+    review_key: assistant::SessionKey,
 }
 
 async fn handle(w: &Workspace, op: &str, a: Value) -> Result<Value> {
@@ -53,7 +54,8 @@ async fn handle(w: &Workspace, op: &str, a: Value) -> Result<Value> {
                     .await?;
             Ok(json!({"projects":projects,"runs":runs,"suites":suites,"findings":findings}))
         }
-        "review" => assistant::review(db, &a).await,
+        "review_key" => w.review_key.configure(&a),
+        "review" => assistant::review(db, &a, &w.review_key).await,
         "machine" => Ok(w.machine.lock().unwrap().sample()),
         "disks" => Ok(monitor::disks()),
         "check" => worker::check().await,
@@ -220,6 +222,7 @@ impl Workspace {
             progress: Default::default(),
             stop: Default::default(),
             machine: Mutex::new(sys),
+            review_key: Default::default(),
         }
     }
 }

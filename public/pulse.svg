@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#a5f474"/><path d="M9 34h12l8-18 7 32 7-19 4 5h8" fill="none" stroke="#112016" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="1024" height="1024">
+  <title>Pulsebench</title>
+  <rect x="3" y="3" width="122" height="122" rx="30" fill="#efeee7"/>
+  <g fill="none" stroke="#182c2a" stroke-width="10">
+    <path d="M33 103V56a32 32 0 1 1 32 32H54"/>
+    <path d="M49 103V56a16 16 0 1 1 16 16h-2"/>
+  </g>
+  <circle fill="#182c2a" cx="65" cy="56" r="5"/>
+</svg>

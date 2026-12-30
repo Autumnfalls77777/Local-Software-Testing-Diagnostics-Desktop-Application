@@ -445,3 +445,54 @@ aside {
 .sample-scroll th {
   padding-inline: 12px;
 }
+aside .settings-link {
+  margin-top: auto;
+  margin-bottom: 18px;
+  flex-shrink: 0;
+}
+.preferences {
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+  border: none;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.preferences section {
+  padding: 22px 24px;
+}
+.preferences .fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+.preferences label {
+  margin: 16px 0 0;
+  display: block;
+  font-size: 13px;
+}
+.preferences :is(input, select) {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.preferences .row > svg {
+  color: var(--accent);
+}
+.preferences .settings-actions {
+  padding: 12px 16px;
+  position: sticky;
+  bottom: 10px;
+  box-shadow: 0 8px 30px #0002;
+  flex-wrap: wrap;
+}
+.preferences .settings-actions span {
+  flex: 1;
+  color: var(--muted);
+}

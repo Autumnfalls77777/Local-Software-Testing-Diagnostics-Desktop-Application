@@ -1,3 +1,4 @@
+import { Settings, preferences, type Preferences } from "./Settings";
 import { PageHelp, Output, type HttpOutput } from "./Output";
 import { Assistant, Visual } from "./Evidence";
 import { Resources } from "./Resources";
@@ -16,7 +17,7 @@ import {
   CircleCheck,
   Command,
   Cpu,
-  Database,
+  Settings2,
   FolderKanban,
   Globe,
   History,
@@ -57,6 +58,7 @@ const pages = [
   "Browser lab",
   "Findings",
   "Compare & export",
+  "Settings",
 ];
 const icons = [
   LayoutDashboard,
@@ -68,10 +70,19 @@ const icons = [
   MonitorPlay,
   ShieldCheck,
   FileChartColumn,
+  Settings2,
 ];
 const now = (r: Run) => new Date(r.started * 1000).toLocaleString();
-const initial = pretty([{ method: "GET", path: "/" }]);
 function App() {
+  const [prefs, setPrefs] = useState(preferences);
+  const { light: mode, compact: mini, newest: latest } = prefs;
+  function savePrefs(value: Preferences) {
+    localStorage.setItem("preferences", JSON.stringify(value));
+    setPrefs(value);
+  }
+  const initial = pretty([
+    { method: "GET", path: "/", budget: prefs.requestBudget || undefined },
+  ]);
   const [baseline, pin] = useState<string>();
   const [suiteName, rename] = useState("");
   const [page, go] = useState(0),
@@ -93,11 +104,8 @@ function App() {
     [result, inspect] = useState<Run>(),
     [live, detail] = useState<string>(),
     [query, search] = useState(""),
-    [mode, toggle] = useState(localStorage.theme === "light"),
-    [mini, collapse] = useState(false),
     [palette, open] = useState(false),
     [filter, filterBy] = useState(""),
-    [latest, order] = useState(true),
     [paths, imported] = useState<Step[]>([]);
   const { projects, runs, suites } = data,
     p = projects.find((v) => v.id === id),
@@ -145,7 +153,7 @@ function App() {
           ]),
         )
         .catch((e) => fail(String(e)));
-    const timer = setInterval(tick, 1500);
+    const timer = setInterval(tick, prefs.interval);
     function key(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
@@ -162,9 +170,10 @@ function App() {
       clearInterval(timer);
       window.removeEventListener("keydown", key);
     };
-  }, []);
+  }, [prefs.interval]);
   function navigate(i: number) {
     go(i);
+    document.querySelector("main")?.scrollTo(0, 0);
     search("");
     open(false);
     inspect(undefined);
@@ -236,7 +245,7 @@ function App() {
               <option>Pass</option>
               <option>Fail</option>
             </select>
-            <button onClick={() => order(!latest)}>
+            <button onClick={() => savePrefs({ ...prefs, newest: !latest })}>
               {latest ? "Newest" : "Oldest"}
             </button>
           </>
@@ -314,7 +323,7 @@ function App() {
     <div className={"app " + (mini ? "mini " : "") + (mode ? "light" : "")}>
       <aside>
         <div className="brand">
-          <img width="31" src="/pulse.svg" />
+          <img width="35" alt="" src="/pulse.svg" />
           <strong>Pulsebench</strong>
         </div>
         <small>Workspace</small>
@@ -323,8 +332,11 @@ function App() {
           return (
             <button
               key={v}
+              aria-label={v}
               title={v}
-              className={page === i ? "active" : ""}
+              className={
+                (page === i ? "active " : "") + (i === 9 ? "settings-link" : "")
+              }
               onClick={() => navigate(i)}
             >
               <Icon />
@@ -332,18 +344,13 @@ function App() {
             </button>
           );
         })}
-        <footer>
-          <Database />
-          <span>
-            Local workspace
-            <br />
-            SQLite
-          </span>
-        </footer>
       </aside>
       <main>
         <header>
-          <button title="Toggle sidebar" onClick={() => collapse(!mini)}>
+          <button
+            title="Toggle sidebar"
+            onClick={() => savePrefs({ ...prefs, compact: !mini })}
+          >
             <Menu />
           </button>
           <select
@@ -367,8 +374,7 @@ function App() {
           <button
             title="Change appearance"
             onClick={() => {
-              localStorage.theme = mode ? "dark" : "light";
-              toggle(!mode);
+              savePrefs({ ...prefs, light: !mode });
             }}
           >
             {mode ? <Moon /> : <Sun />}
@@ -390,9 +396,13 @@ function App() {
                 <h1>{pages[page]}</h1>
                 <PageHelp key={page} name={pages[page]} />
               </div>
-              <p>{p?.origin ?? "Local software diagnostics"}</p>
+              <p>
+                {page === 9
+                  ? "Preferences for this device"
+                  : (p?.origin ?? "Local software diagnostics")}
+              </p>
             </div>
-            {page === 1 || !p ? (
+            {page === 9 ? null : page === 1 || !p ? (
               <button className="primary" onClick={() => edit(empty)}>
                 <Plus />
                 New project
@@ -728,6 +738,7 @@ function App() {
             ) : (
               <Review key={id} {...{ data, id, refresh, attempt }} />
             ))}
+          {page === 9 && <Settings value={prefs} save={savePrefs} />}
         </article>
       </main>
       {editing && (

@@ -1,3 +1,4 @@
+import { preferences, limits as fields, profiles, browsers } from "./Settings";
 import { approval } from "./model";
 import { Button } from "./ui/Button";
 import { useState } from "react";
@@ -42,18 +43,13 @@ export function Lab({
   complete: (r: Run, image?: string) => void;
   fail: (e: string) => void;
 }) {
+  const [defaults] = useState(preferences);
   const [path, setPath] = useState("/"),
-    [profile, select] = useState("Load"),
-    [browser, engine] = useState("chromium"),
-    [mobile, viewport] = useState(false),
+    [profile, select] = useState(defaults.profile),
+    [browser, engine] = useState(defaults.browser),
+    [mobile, viewport] = useState(defaults.mobile),
     [actions, edit] = useState("[]"),
-    [limits, configure] = useState<Record<string, number>>({
-      duration: 10,
-      users: 2,
-      spawn: 1,
-      think: 500,
-      budget: 1000,
-    }),
+    [limits, configure] = useState(defaults.limits),
     [rows, append] = useState<Row[]>([]);
   const finalRows = result ? JSON.parse(result.evidence).samples : undefined;
   async function start() {
@@ -134,27 +130,19 @@ export function Lab({
                   value={profile}
                   onChange={(e) => select(e.target.value)}
                 >
-                  {["Load", "Stress", "Spike", "Soak", "Capacity"].map((v) => (
+                  {profiles.map((v) => (
                     <option key={v}>{v}</option>
                   ))}
                 </select>
               </label>
-              {Object.entries(limits).map(([k, v], i) => (
+              {fields.map(([k, name, min, max]) => (
                 <label key={k}>
-                  {
-                    [
-                      "Duration (s)",
-                      "Peak users",
-                      "Spawn rate (/s)",
-                      "Think time (ms)",
-                      "P95 budget (ms)",
-                    ][i]
-                  }
+                  {name}
                   <input
                     type="number"
-                    min={[2, 1, 1, 100, 1][i]}
-                    max={[30, 5, 5, 5000, 30000][i]}
-                    value={v}
+                    min={min}
+                    max={max}
+                    value={limits[k]}
                     onChange={(e) =>
                       configure({ ...limits, [k]: +e.target.value })
                     }
@@ -170,7 +158,7 @@ export function Lab({
                   value={browser}
                   onChange={(e) => engine(e.target.value)}
                 >
-                  {["chromium", "firefox", "webkit"].map((v) => (
+                  {browsers.map((v) => (
                     <option key={v}>{v}</option>
                   ))}
                 </select>

@@ -1,8 +1,11 @@
+import { preferences } from "./Settings";
 import { useState } from "react";
 import { api, type Run } from "./model";
 
 export function Assistant({ run }: { run: Run }) {
-  const [model, set] = useState(""),
+  const config = preferences();
+  const cloud = config.provider === "OpenAI";
+  const [model, set] = useState(cloud ? config.cloudModel : config.localModel),
     [preview, project] = useState(""),
     [answer, update] = useState(""),
     [busy, wait] = useState(false);
@@ -12,6 +15,7 @@ export function Assistant({ run }: { run: Run }) {
     try {
       const msg = await api<string>("review", {
         run: run.id,
+        provider: config.provider,
         model,
         preview,
         approved,
@@ -26,10 +30,14 @@ export function Assistant({ run }: { run: Run }) {
   }
   return (
     <details>
-      <summary>Optional local model review</summary>
+      <summary>
+        {cloud ? "AI review · OpenAI" : "Optional local model review"}
+      </summary>
       <p>
-        Use your own offline Ollama server at 127.0.0.1:11434. Verify it is
-        configured for local inference. No action runs from the answer.
+        {cloud
+          ? "Send the preview below to OpenAI using your session key. API charges may apply."
+          : "Use an installed offline Ollama model on this computer."}{" "}
+        Change the provider and model in Settings.
       </p>
       {!preview ? (
         <button disabled={busy} onClick={() => review(false)}>
@@ -40,12 +48,16 @@ export function Assistant({ run }: { run: Run }) {
           <pre>{preview}</pre>
           <div className="row">
             <input
-              placeholder="Installed Ollama model"
+              placeholder={cloud ? "OpenAI model ID" : "Installed Ollama model"}
               value={model}
               onChange={(e) => set(e.target.value)}
             />
             <button disabled={!model || busy} onClick={() => review(true)}>
-              {busy ? "Waiting…" : "Send to local Ollama"}
+              {busy
+                ? "Waiting…"
+                : cloud
+                  ? "Send to OpenAI"
+                  : "Send to local Ollama"}
             </button>
           </div>
         </>

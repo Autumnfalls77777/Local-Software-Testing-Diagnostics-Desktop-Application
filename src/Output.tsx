@@ -4,6 +4,8 @@ import { Assistant } from "./Evidence";
 import { pretty, type Run } from "./model";
 
 const tips: Record<string, string> = {
+  Settings:
+    "Choose how the app looks, set defaults for tests and select an AI provider. Choose Save settings to apply your changes.",
   "API Requests":
     "Ask your app for data. Choose a method, enter a path like /health and press Send. Read the reply under Workflow. Save the steps as a suite to run them again.",
   "Run history":
