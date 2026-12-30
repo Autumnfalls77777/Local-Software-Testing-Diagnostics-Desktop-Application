@@ -1,5 +1,11 @@
 name: Desktop packages
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      runners:
+        description: JSON array of GitHub runners
+        default: '["ubuntu-24.04","windows-latest","macos-15"]'
+        required: true
 permissions:
   contents: read
 jobs:
@@ -7,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-15]
+        os: ${{ fromJSON(inputs.runners) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -46,10 +52,17 @@ jobs:
           ditto -c -k --keepParent Pulsebench.app "$GITHUB_WORKSPACE/Pulsebench-arm64.zip"
       - if: runner.os == 'Windows'
         run: |
+          # Keep paths to nested Chromium files below the NSIS source path limit.
+          robocopy . D:\pb /E /XD .git
+          if ($LASTEXITCODE -ge 8) {exit $LASTEXITCODE}
+          Set-Location D:\pb
           npm run tauri -- build --config src-tauri/runtime.json --bundles nsis
           if ($LASTEXITCODE) {exit $LASTEXITCODE}
-          Copy-Item src-tauri/target/release/bundle/nsis/*.exe Pulsebench-x64-setup.exe
-          python packaging/smoke.py src-tauri/target/release/pulsebench.exe
+          $installer = "$env:GITHUB_WORKSPACE\Pulsebench-x64-setup.exe"
+          Copy-Item src-tauri/target/release/bundle/nsis/*.exe $installer
+          $setup = Start-Process -FilePath $installer -ArgumentList '/S','/D=D:\installed' -Wait -PassThru
+          if ($setup.ExitCode) {exit $setup.ExitCode}
+          python packaging/smoke.py D:\installed\pulsebench.exe
       - uses: actions/upload-artifact@v4
         with:
           name: package-${{ matrix.os }}
