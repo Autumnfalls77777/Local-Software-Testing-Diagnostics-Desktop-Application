@@ -10,4 +10,4 @@
 - CLI and Chromium integration test using the production UI and a temporary SQLite database.
 - Monitor local network, disk space and backend memory and CPU. Inspect installed worker dependencies on demand.
 - Pin a screenshot in memory for pixel comparisons within a project session.
-- Optional local Ollama review. Project a numerical summary and preview it before sending. No automatic actions.
+- Device settings for appearance, sampling, history and lab defaults. Optional Ollama or OpenAI review with a numerical preview, session-only cloud credentials and no automatic actions.

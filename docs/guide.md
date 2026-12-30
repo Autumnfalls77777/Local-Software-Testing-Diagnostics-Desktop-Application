@@ -40,7 +40,20 @@ Use current stable Rust with Cargo, Node.js 24 or newer and npm. Install the nat
 
 Run `npm ci` before the build. For development use `npm start`. Release executables and packages are under `src-tauri/target/release`. GitHub Actions produces unsigned **debug** artifacts for verification. The macOS app is not notarized. Builds use the architecture of their runner.
 
+## Self-contained packages
+
+The [Desktop packages workflow](../.github/workflows/packages.yml) builds desktop apps with private CPython, Locust, Playwright, Pillow and headless Chromium. Python and uv are needed on the build machine. Run `npm ci` first. On a clean checkout run the following for a full Debian build.
+
+```sh
+python3 packaging/runtime.py
+npm run tauri -- build --config src-tauri/runtime.json --bundles deb
+```
+
+Use `app` on macOS or `nsis` on Windows in place of `deb`. The generated runtime and configuration are ignored by Git. Move the generated runtime aside before restaging. To refresh the worker lock after changing requirements, run `uv pip compile requirements.txt --universal --python-version 3.13 --output-file packaging/runtime.lock`. Test both labs with `python3 packaging/smoke.py /path/to/packaged/pulsebench` after extracting the package. The smoke test excludes system Python and Node from the worker search path.
+
 ## Optional lab dependencies
+
+These instructions apply to a lightweight source build or to users who want additional browser engines. A configured `PULSEBENCH_PYTHON` takes precedence over the packaged interpreter.
 
 Use a dedicated Python environment. Run these commands at the repository root on Linux or macOS.
 
@@ -71,7 +84,7 @@ The native app uses the platform local application data directory under dev.puls
 
 **Findings** accepts JSON reports already produced by Semgrep, Gitleaks, Trivy or ZAP. It groups by rule title within the project and retains a severity label. Review imported titles before sharing. No scans are launched.
 
-Optional model review is off until explicitly requested. Open a run, preview the exact numeric summary and choose an installed Ollama model. The server must be local on 127.0.0.1 port 11434. Configure the server for offline inference. No tools can be invoked from model output.
+Model review runs only on request. In **Settings**, choose an installed Ollama model served at 127.0.0.1 port 11434 for offline inference, or choose OpenAI and enter a model ID and session key. Open a run and preview the exact summary before sending. OpenAI reviews use the [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create/) with `store: false`. No tools can be invoked from model output.
 
 ## Packaging for Debian and Ubuntu
 

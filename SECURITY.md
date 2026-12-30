@@ -15,3 +15,9 @@ Report defects privately to the repository owner with sanitized steps. Do not at
 ## Evidence handling
 
 Suite definitions, project names, notes, path segments and imported finding titles are plain text. Never put sensitive data in them. Query strings are stripped from history. Saved HTTP suites include request bodies and assertion values. Run history omits response bodies, browser form values and screenshots. The live UI and `--stdio` output can expose this evidence. A visible page can contain secrets outside masked fields. Review evidence before exporting. Protect the entire workspace and its backups using OS access controls. Do not share a database with an untrusted writer.
+
+## Optional AI reviews
+
+Pulsebench starts with Ollama selected. If you choose OpenAI, the desktop process holds your API key in memory until you remove it or exit. Never paste a key into the model field, project settings or a test. Model names and preferences are saved locally. Removing a key does not revoke it at the provider.
+
+Review the prompt before sending. Cloud reviews send the selected model ID and the previewed summary to api.openai.com over HTTPS. The client disables redirects, requests no response storage and never runs commands from model output. The provider's retention and billing policies still apply.

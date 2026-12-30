@@ -35,6 +35,14 @@ npm ci
 
 For development, run `npm start` after `npm ci`. The API walkthrough needs only the app and Python 3 for the sample service. Install the [optional Python workers](docs/guide.md#optional-lab-dependencies) for the performance and browser labs.
 
+## Settings and AI review
+
+Choose **Settings** at the bottom of the sidebar. Change the theme, sidebar size, history order and monitor refresh rate. Set the default API time budget, performance scenario, browser and viewport, then choose **Save settings**.
+
+![Pulsebench settings with provider, workspace and test defaults](docs/settings.png)
+
+AI review is optional. Choose **Ollama** for a local model, or **OpenAI** to enter your own model ID and API key. The key lasts for this app session. To remove it sooner, choose **Remove key**. Open a result, expand the review panel, and choose **Preview prompt**. Sending to OpenAI uses your account and may incur charges. The preview contains selected timings, counts and check outcomes. Paths, bodies, screenshots and headers stay out of the prompt.
+
 ## Your first test
 
 From the repository root, start the included sample service in a second terminal.
