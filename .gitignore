@@ -8,3 +8,6 @@ src-tauri/gen/
 .env
 __pycache__/
 test-results/
+src-tauri/icons/android/
+src-tauri/icons/ios/
+.env-local
