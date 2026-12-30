@@ -1,3 +1,6 @@
+import { Assistant, Visual } from "./Evidence";
+import { Resources } from "./Resources";
+import { approval } from "./model";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -68,6 +71,8 @@ const icons = [
 const now = (r: Run) => new Date(r.started * 1000).toLocaleString();
 const initial = pretty([{ method: "GET", path: "/" }]);
 function App() {
+  const [baseline, pin] = useState<string>();
+  const [suiteName, rename] = useState("");
   const [page, go] = useState(0),
     [id, choose] = useState(0),
     [data, set] = useState<Data>({
@@ -107,6 +112,8 @@ function App() {
     inspect(undefined);
     detail(undefined);
     write(initial);
+    rename("");
+    pin(undefined);
     imported([]);
     search("");
   }, [id]);
@@ -155,9 +162,9 @@ function App() {
       const write = steps.some((s) => !["GET", "HEAD"].includes(s.method));
       if (
         write &&
-        !confirm(
+        !(await approval(
           "This workflow may change data at " + p?.origin + ". Continue?",
-        )
+        ))
       )
         return;
       working(true);
@@ -561,12 +568,23 @@ function App() {
                 <section>
                   <div className="row">
                     <h2>Saved suites</h2>
+                    <input
+                      placeholder="Suite name"
+                      value={suiteName}
+                      onChange={(e) => rename(e.target.value)}
+                    />
                     <button
+                      disabled={!suiteName.trim()}
                       onClick={() =>
                         attempt(async () => {
-                          const name = prompt(
-                            "Name this suite. Saved in plain text. Exclude secrets. Existing names are replaced.",
-                          );
+                          const name = suiteName.trim();
+                          if (
+                            suites.some(([v]) => name === v) &&
+                            !(await approval(
+                              "Replace saved suite " + name + "?",
+                            ))
+                          )
+                            return;
                           if (name) {
                             await api("suite", {
                               id,
@@ -582,6 +600,10 @@ function App() {
                       Save suite
                     </button>
                   </div>
+                  <p>
+                    Suite bodies are saved in plain text. Only use synthetic
+                    inputs.
+                  </p>
                   {suites.map(([name, config]) => (
                     <div key={name} className="row">
                       <button onClick={() => write(pretty(JSON.parse(config)))}>
@@ -639,6 +661,7 @@ function App() {
                   />
                 </section>
               )}
+              {machine && <Resources samples={samples} />}{" "}
             </>
           )}
           {(page === 7 || page === 8) &&
@@ -709,7 +732,9 @@ function App() {
                   onClick={() =>
                     attempt(async () => {
                       if (
-                        confirm("Delete this project and all its evidence?")
+                        await approval(
+                          "Delete this project and all its evidence?",
+                        )
                       ) {
                         await api("delete", { id: editing.id });
                         choose(0);
@@ -746,15 +771,10 @@ function App() {
             {JSON.parse(result.evidence).samples && (
               <Throughput rows={JSON.parse(result.evidence).samples} />
             )}
+            <Assistant run={result} />
             <pre>{pretty(JSON.parse(result.evidence))}</pre>
             {typeof live === "string" ? (
-              <>
-                <h2>Live screenshot · unsaved</h2>
-                <img
-                  alt="Browser result"
-                  src={"data:image/jpeg;base64," + live}
-                />
-              </>
+              <Visual image={live} baseline={baseline} pin={pin} />
             ) : (
               !!live && (
                 <>

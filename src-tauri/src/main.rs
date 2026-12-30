@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod assistant;
 mod cli;
 mod http;
+mod monitor;
 mod reports;
 mod store;
 mod worker;
@@ -17,7 +19,7 @@ struct Workspace {
     slot: tokio::sync::Mutex<()>,
     progress: Mutex<Value>,
     stop: tokio::sync::Notify,
-    machine: Mutex<sysinfo::System>,
+    machine: Mutex<monitor::Monitor>,
 }
 
 async fn handle(w: &Workspace, op: &str, a: Value) -> Result<Value> {
@@ -51,14 +53,10 @@ async fn handle(w: &Workspace, op: &str, a: Value) -> Result<Value> {
                     .await?;
             Ok(json!({"projects":projects,"runs":runs,"suites":suites,"findings":findings}))
         }
-        "machine" => {
-            let mut sys = w.machine.lock().unwrap();
-            sys.refresh_cpu_usage();
-            sys.refresh_memory();
-            Ok(
-                json!({"cpu":sys.global_cpu_usage(),"used":sys.used_memory(),"total":sys.total_memory(),"os":sysinfo::System::long_os_version(),"cores":sys.cpus().len()}),
-            )
-        }
+        "review" => assistant::review(db, &a).await,
+        "machine" => Ok(w.machine.lock().unwrap().sample()),
+        "disks" => Ok(monitor::disks()),
+        "check" => worker::check().await,
         "progress" => Ok(w.progress.lock().unwrap().clone()),
         "stop" => {
             w.stop.notify_waiters();
@@ -214,8 +212,7 @@ async fn dispatch(
 }
 impl Workspace {
     fn new(db: SqlitePool, dir: std::path::PathBuf) -> Self {
-        let mut sys = sysinfo::System::new();
-        sys.refresh_cpu_usage();
+        let sys = monitor::Monitor::new();
         Self {
             db,
             dir,

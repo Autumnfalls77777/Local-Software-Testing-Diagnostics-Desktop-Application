@@ -115,6 +115,42 @@ pub async fn run(
     Ok(json!({"passed":false,"error":msg}))
 }
 
+pub async fn check() -> Result<Value> {
+    let script = r#"
+from importlib.metadata import version, PackageNotFoundError
+import json,sys,shutil
+from pathlib import Path
+out={"Python":sys.version.split()[0]}
+for key in ('locust','playwright'):
+    try:
+        out[key]=version(key)
+    except PackageNotFoundError:
+        out[key]='Missing'
+for key in ('node','semgrep','gitleaks','trivy','zap.sh'):
+    out[key]='Found on PATH' if shutil.which(key) else 'Not found on PATH'
+if out['playwright']!='Missing':
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        for name in ('chromium','webkit','firefox'):
+            path=Path(getattr(pw,name).executable_path)
+            out[name]='Installed' if path.exists() else 'Full browser missing'
+print(json.dumps(out))
+"#;
+    let output = tokio::time::timeout(
+        Duration::from_secs(10),
+        Command::new(python())
+            .args(["-I", "-c", script])
+            .kill_on_drop(true)
+            .output(),
+    )
+    .await??;
+    ensure!(
+        output.status.success(),
+        "Check your Python environment and requirements.txt"
+    );
+    Ok(serde_json::from_slice(&output.stdout)?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,3 +1,4 @@
+import { approval } from "./model";
 import { Button } from "./ui/Button";
 import { useState } from "react";
 import { Play } from "lucide-react";
@@ -68,11 +69,11 @@ export function Lab({
           : { browser, mobile, actions: JSON.parse(actions) }),
       };
       if (
-        !confirm(
+        !(await approval(
           "Run against " +
             project.origin +
             "? Only use a disposable local service you control.",
-        )
+        ))
       )
         return;
       fail("");

@@ -32,6 +32,9 @@ export type Data = {
   suites: [string, string][];
 };
 export type Sample = {
+  rx: number;
+  tx: number;
+  process?: { memory: number; cpu: number };
   cpu: number;
   used: number;
   total: number;
@@ -93,4 +96,26 @@ export function endpoints(text: string): Step[] {
       "Select an OpenAPI 3 or Postman JSON file with supported paths.",
     );
   return out;
+}
+
+export function approval(message: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const dialog = document.createElement("dialog");
+    const text = document.createElement("p");
+    text.textContent = message;
+    const cancel = document.createElement("button");
+    cancel.textContent = "Cancel";
+    cancel.onclick = () => dialog.close();
+    const allow = document.createElement("button");
+    allow.textContent = "Confirm";
+    allow.className = "primary";
+    allow.onclick = () => dialog.close("yes");
+    dialog.onclose = () => {
+      resolve(dialog.returnValue === "yes");
+      dialog.remove();
+    };
+    dialog.append(text, cancel, allow);
+    document.querySelector(".app")!.append(dialog);
+    dialog.showModal();
+  });
 }
