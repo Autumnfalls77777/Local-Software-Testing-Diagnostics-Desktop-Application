@@ -1,0 +1,61 @@
+name: Desktop packages
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v6
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: rustup update stable
+      - run: npm ci
+      - run: python packaging/runtime.py
+      - name: Verify bundled labs
+        shell: bash
+        run: |
+          export PLAYWRIGHT_BROWSERS_PATH="$(python -c "import os;print(os.path.abspath('src-tauri/runtime/browsers'))")"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            src-tauri/runtime/python.exe tests/engines.py
+          else
+            src-tauri/runtime/bin/python3.13 tests/engines.py
+          fi
+      - if: runner.os == 'Linux'
+        run: |
+          npm run tauri -- build --config src-tauri/runtime.json --bundles deb
+          cp src-tauri/target/release/bundle/deb/*.deb pulsebench-amd64.deb
+          dpkg-deb -x pulsebench-amd64.deb extracted
+          python packaging/smoke.py extracted/usr/bin/pulsebench
+      - if: runner.os == 'macOS'
+        run: |
+          npm run tauri -- build --config src-tauri/runtime.json --bundles app
+          cd src-tauri/target/release/bundle/macos
+          python "$GITHUB_WORKSPACE/packaging/smoke.py" Pulsebench.app/Contents/MacOS/pulsebench
+          ditto -c -k --keepParent Pulsebench.app "$GITHUB_WORKSPACE/Pulsebench-arm64.zip"
+      - if: runner.os == 'Windows'
+        run: |
+          npm run tauri -- build --config src-tauri/runtime.json --bundles nsis
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          Copy-Item src-tauri/target/release/bundle/nsis/*.exe Pulsebench-x64-setup.exe
+          python packaging/smoke.py src-tauri/target/release/pulsebench.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.os }}
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            pulsebench-amd64.deb
+            Pulsebench-arm64.zip
+            Pulsebench-x64-setup.exe

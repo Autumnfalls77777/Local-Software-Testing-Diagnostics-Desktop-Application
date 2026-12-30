@@ -11,3 +11,6 @@ test-results/
 src-tauri/icons/android/
 src-tauri/icons/ios/
 .env-local
+
+src-tauri/runtime/
+src-tauri/runtime.json

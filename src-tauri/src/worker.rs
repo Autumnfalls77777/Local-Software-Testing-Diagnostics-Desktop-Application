@@ -59,9 +59,33 @@ pub fn validate(kind: &str, cfg: &Value) -> Result<()> {
     }
     Ok(())
 }
-fn python() -> std::ffi::OsString {
-    std::env::var_os("PULSEBENCH_PYTHON")
-        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into())
+fn python() -> Command {
+    if let Some(path) = std::env::var_os("PULSEBENCH_PYTHON") {
+        return Command::new(path);
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        let dir = exe.parent().unwrap();
+        let base = if cfg!(target_os = "macos") {
+            dir.join("../Resources/runtime")
+        } else if cfg!(windows) {
+            dir.join("runtime")
+        } else if dir.ends_with("bin") {
+            dir.join("../lib/Pulsebench/runtime")
+        } else {
+            dir.join("runtime")
+        };
+        let interpreter = base.join(if cfg!(windows) {
+            "python.exe"
+        } else {
+            "bin/python3.13"
+        });
+        if interpreter.is_file() {
+            let mut command = Command::new(interpreter);
+            command.env("PLAYWRIGHT_BROWSERS_PATH", base.join("browsers"));
+            return command;
+        }
+    }
+    Command::new(if cfg!(windows) { "python" } else { "python3" })
 }
 pub async fn run(
     kind: &str,
@@ -76,8 +100,8 @@ pub async fn run(
         include_str!("../../workers/browser.py")
     };
     let stop = cancel.notified();
-    let mut child = Command::new(python())
-        .args(["-I", "-c", script])
+    let mut child = python()
+        .args(["-I", "-B", "-c", script])
         .kill_on_drop(true)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -118,7 +142,7 @@ pub async fn run(
 pub async fn check() -> Result<Value> {
     let script = r#"
 from importlib.metadata import version, PackageNotFoundError
-import json,sys,shutil
+import json,sys,shutil,os
 from pathlib import Path
 out={"Python":sys.version.split()[0]}
 for key in ('locust','playwright'):
@@ -134,12 +158,15 @@ if out['playwright']!='Missing':
         for name in ('chromium','webkit','firefox'):
             path=Path(getattr(pw,name).executable_path)
             out[name]='Installed' if path.exists() else 'Full browser missing'
+        folder=os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+        if folder and any(Path(folder).glob("chromium_headless_shell-*")) and out["chromium"]!="Installed":
+            out["chromium"]="Headless Chromium installed"
 print(json.dumps(out))
 "#;
     let output = tokio::time::timeout(
         Duration::from_secs(10),
-        Command::new(python())
-            .args(["-I", "-c", script])
+        python()
+            .args(["-I", "-B", "-c", script])
             .kill_on_drop(true)
             .output(),
     )
