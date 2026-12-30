@@ -1,0 +1,37 @@
+CREATE TABLE projects(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ name TEXT NOT NULL,
+ origin TEXT NOT NULL,
+ environment TEXT NOT NULL,
+ archived INTEGER NOT NULL DEFAULT 0,
+ approved_at INTEGER NOT NULL DEFAULT(unixepoch())
+);
+CREATE TABLE runs(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ project INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+ origin TEXT NOT NULL,
+ environment TEXT NOT NULL,
+ started INTEGER NOT NULL DEFAULT(unixepoch()),
+ kind TEXT NOT NULL,
+ path TEXT NOT NULL,
+ passed INTEGER NOT NULL,
+ elapsed INTEGER NOT NULL,
+ evidence TEXT NOT NULL
+);
+CREATE INDEX history ON runs(project,id DESC);
+CREATE TABLE suites(
+ id INTEGER PRIMARY KEY,
+ project INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+ name TEXT NOT NULL,
+ config TEXT NOT NULL,
+ UNIQUE(project,name)
+);
+CREATE TABLE findings(
+ id INTEGER PRIMARY KEY,
+ run INTEGER NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+ title TEXT NOT NULL,
+ severity TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'Open',
+ notes TEXT NOT NULL DEFAULT '',
+ UNIQUE(run,title)
+);
